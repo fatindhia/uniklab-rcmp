@@ -17,7 +17,7 @@
 
         .type-tabs { display: flex; gap: 0; margin-top: 30px; border-bottom: 1px solid var(--line); overflow-x: auto; }
         .type-tabs a {
-            display: flex; align-items: center; gap: 8px; padding: 14px 4px; margin-right: 30px;
+            dispflay: flex; align-items: center; gap: 8px; padding: 14px 4px; margin-right: 30px;
             color: var(--muted); font-weight: 700; font-size: 0.95rem; text-decoration: none;
             border-bottom: 3px solid transparent; white-space: nowrap; transition: color 0.15s ease, border-color 0.15s ease;
         }

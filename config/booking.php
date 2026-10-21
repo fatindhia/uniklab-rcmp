@@ -33,7 +33,7 @@ return [
     'student_email_domain' => 's.unikl.edu.my',
 
     'staff_roles' => ['Staff', 'Lecturer', 'Clinical Instructor'],
-    'student_roles' => ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Postgraduate'],
+    'student_roles' => ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5', 'Postgraduate'],
 
     // Pharma bookings are restricted to these applicant roles (staff domain only).
     'pharma_allowed_roles' => ['Staff', 'Lecturer', 'Clinical Instructor'],
