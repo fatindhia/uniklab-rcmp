@@ -5,7 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Setting;
 use App\Support\Maintenance;
 use Database\Seeders\RoleSeeder;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,7 +28,7 @@ class DevLoginTest extends TestCase
 
         // Laravel skips CSRF only while env is "testing"; these tests change
         // env, so without this every POST would stop at a 419 instead.
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
     }
 
     protected function tearDown(): void
