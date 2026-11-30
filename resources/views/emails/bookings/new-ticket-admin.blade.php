@@ -16,7 +16,7 @@
         <div class="row"><span class="lbl">Time</span><span class="val">{{ $booking->time_range_label }}</span></div>
         @if ($booking->lab_type === 'csl')
             <div class="row"><span class="lbl">Discipline</span><span class="val">{{ $booking->csl_discipline ?: '—' }}</span></div>
-            <div class="row"><span class="lbl">Procedure</span><span class="val" style="white-space:pre-line;">{{ $booking->csl_procedure ?: '—' }}</span></div>
+            <div class="row"><span class="lbl">Procedure</span><span class="val">{!! nl2br(e($booking->csl_procedure ?: '—'), false) !!}</span></div>
         @endif
         <div class="row"><span class="lbl">Purpose</span><span class="val">{{ $booking->purpose }}</span></div>
     </div>

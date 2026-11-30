@@ -150,6 +150,31 @@ class MaintenanceNoticeTest extends TestCase
         });
     }
 
+    public function test_line_breaks_survive_in_outlook(): void
+    {
+        // Typed into the textarea, so the browser sends CRLF line endings.
+        $body = "Dear All,\r\n\r\nPlease be informed that the system will be unavailable.\r\n"
+            ."- Start date: 30 November 2026, 4.15pm\r\n- End date: To Be Announced (TBA)\r\n"
+            ." \r\n\r\nBest Regards,\r\nSuper Admin";
+
+        $mail = new MaintenanceNotice('Scheduled maintenance', $body, true);
+
+        $this->assertSame([
+            ['Dear All,'],
+            ['Please be informed that the system will be unavailable.', '- Start date: 30 November 2026, 4.15pm', '- End date: To Be Announced (TBA)'],
+            ['Best Regards,', 'Super Admin'],
+        ], $mail->bodyParagraphs());
+
+        $html = $mail->render();
+
+        // Every line is its own block, justified, with no reliance on the CSS
+        // Outlook ignores.
+        foreach (['Dear All,', '- Start date: 30 November 2026, 4.15pm', '- End date: To Be Announced (TBA)', 'Super Admin'] as $line) {
+            $this->assertMatchesRegularExpression('#<p style="[^"]*text-align:justify[^"]*">'.preg_quote(e($line), '#').'</p>#', $html);
+        }
+        $this->assertStringNotContainsString('pre-line', $html);
+    }
+
     public function test_the_message_is_shown_as_text_not_html(): void
     {
         $this->staff('admin', 'admin@unikl.edu.my');
