@@ -9,15 +9,10 @@ use App\Models\User;
 use App\Support\Sso\AdminAccountResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class StaffController extends Controller
 {
-    /**
-     * Pre-filled on Add Staff. It's for the email + password login used
-     * locally; with SSO on, staff sign in with Microsoft instead.
-     */
-    public const DEFAULT_PASSWORD = 'Rcmp@1234';
-
     public function index()
     {
         $pageTitle = 'Manage Lab Staff';
@@ -32,9 +27,7 @@ class StaffController extends Controller
             ->get();
         $roles = Role::all();
 
-        $defaultPassword = self::DEFAULT_PASSWORD;
-
-        return view('admin.staff.index', compact('pageTitle', 'staff', 'roles', 'defaultPassword'));
+        return view('admin.staff.index', compact('pageTitle', 'staff', 'roles'));
     }
 
     /**
@@ -66,7 +59,11 @@ class StaffController extends Controller
             'phone_number' => '',
             'role_id' => $data['role_id'],
             'lab_types' => User::normalizeLabTypes($data['lab_types'] ?? null),
-            'password_hash' => Hash::make($data['password'] ?? self::DEFAULT_PASSWORD),
+            // Staff sign in with Microsoft, so by default nobody knows (or
+            // needs) this password. There used to be a fixed default here;
+            // see staff:scramble-default-passwords. For emergency password
+            // access while SSO is off, see staff:set-password.
+            'password_hash' => Hash::make($data['password'] ?? Str::password(32)),
             'is_active' => true,
         ]);
 
