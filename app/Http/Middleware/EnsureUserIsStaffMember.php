@@ -2,18 +2,21 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Maintenance;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Keeps the whole admin panel to active accounts holding a panel role.
+ * Keeps the whole admin panel to active accounts holding a panel role, and,
+ * while maintenance mode closes it to Lab Staff & Admin, to Super Admins.
  *
  * Checked on every request, not only at sign-in, so deactivating someone or
  * taking their role away in Manage Staff takes effect on their next click —
  * including a session resumed from a "keep me signed in" cookie, which never
- * passes through the login form at all.
+ * passes through the login form at all. The same goes for someone already
+ * signed in when the Super Admin closes the panel for maintenance.
  */
 class EnsureUserIsStaffMember
 {
@@ -24,17 +27,26 @@ class EnsureUserIsStaffMember
         $user = $request->user();
 
         if ($user && (! $user->is_active || ! $user->isStaffMember())) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            return $this->signOut($request, self::NOT_AUTHORISED_MESSAGE, 403);
+        }
 
-            if ($request->expectsJson()) {
-                abort(403);
-            }
-
-            return redirect()->route('login')->withErrors(['email' => self::NOT_AUTHORISED_MESSAGE]);
+        if (Maintenance::blocksPanel($user)) {
+            return $this->signOut($request, Maintenance::PANEL_CLOSED_MESSAGE, 503);
         }
 
         return $next($request);
+    }
+
+    private function signOut(Request $request, string $message, int $jsonStatus): Response
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->expectsJson()) {
+            abort($jsonStatus, $message);
+        }
+
+        return redirect()->route('login')->withErrors(['email' => $message]);
     }
 }

@@ -30,6 +30,9 @@ Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('login');
 // Throttled: the password form is reachable from the open internet, so cap
 // guessing at 10 attempts per minute per IP.
 Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.attempt');
+// Local development only: pick an account, no password. 404 everywhere else;
+// see AuthController::devLoginEnabled().
+Route::post('/admin/login/dev', [AuthController::class, 'devLogin'])->name('login.dev');
 
 // Microsoft Entra ID login — only served while SSO_ENABLED=true. The callback
 // path is fixed by the Redirect URI registered on the Entra app; despite the

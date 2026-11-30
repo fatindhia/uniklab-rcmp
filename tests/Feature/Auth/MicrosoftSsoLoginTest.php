@@ -4,7 +4,9 @@ namespace Tests\Feature\Auth;
 
 use App\Http\Middleware\EnsureUserIsStaffMember;
 use App\Models\ActivityLog;
+use App\Models\Setting;
 use App\Models\User;
+use App\Support\Maintenance;
 use App\Support\Sso\AdminAccountResolver;
 use App\Support\Sso\SsoException;
 use Database\Seeders\RoleSeeder;
@@ -193,6 +195,39 @@ class MicrosoftSsoLoginTest extends TestCase
         $this->assertNull($user->oid);
 
         $this->get(route('login'))->assertSee('You are not authorised to access the administrator system.');
+    }
+
+    public function test_lab_staff_and_admin_are_refused_while_maintenance_closes_the_panel(): void
+    {
+        $this->closePanelForMaintenance();
+        $labStaff = $this->staff('lab_staff', 'labstaff@unikl.edu.my');
+
+        $this->assertRefused($this->signInWithMicrosoft(['mail' => 'labstaff@unikl.edu.my']), Maintenance::PANEL_CLOSED_MESSAGE);
+
+        $this->assertNull($labStaff->refresh()->oid);
+    }
+
+    public function test_super_admins_still_sign_in_while_maintenance_closes_the_panel(): void
+    {
+        $this->closePanelForMaintenance();
+        $superAdmin = $this->staff('super_admin', 'super@unikl.edu.my');
+
+        $this->signInWithMicrosoft(['mail' => 'super@unikl.edu.my'])
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs($superAdmin);
+    }
+
+    private function closePanelForMaintenance(): void
+    {
+        // Setting caches statically; flush either side so this test's
+        // maintenance mode never leaks into the next one.
+        Setting::flushCache();
+        $this->beforeApplicationDestroyed(fn () => Setting::flushCache());
+
+        Setting::set('maintenance_mode', '1');
+        Setting::set('maintenance_allow_internal', '0');
     }
 
     public function test_deactivated_account_is_refused(): void

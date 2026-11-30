@@ -20,6 +20,16 @@ return [
 
     'enabled' => (bool) env('SSO_ENABLED', false),
 
+    /*
+    | One-click "pick an account" sign-in, for a developer's own machine: the
+    | login page lists the active panel accounts and signs in as the chosen
+    | one with no password. Only offered when ALL of these hold: APP_ENV is
+    | local, DEV_LOGIN=true and SSO is off. DEV_LOGIN is a separate opt-in
+    | because .env.example ships APP_ENV=local, so a server set up from it
+    | must never get this by accident. See AuthController::devLoginEnabled().
+    */
+    'dev_login' => (bool) env('DEV_LOGIN', false),
+
     'client_id' => env('AZURE_CLIENT_ID'),
 
     'client_secret' => env('AZURE_CLIENT_SECRET'),

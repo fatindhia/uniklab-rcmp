@@ -23,3 +23,6 @@
 # --- OS / editor ---
 .DS_Store
 /.vscode/bin/
+
+# --- Local archives (old code, demo data) — never commit ---
+/Dump.zip

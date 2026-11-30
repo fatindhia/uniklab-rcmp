@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Maintenance;
 use App\Support\Sso\AdminAccountResolver;
 use App\Support\Sso\MicrosoftEntraClient;
 use App\Support\Sso\ProfileLinker;
@@ -56,6 +57,15 @@ class MicrosoftAuthController extends Controller
             report($e);
 
             return $this->refuse($request, new SsoException('Unexpected error during Microsoft sign-in'));
+        }
+
+        // Checked before linking, so a refused sign-in changes nothing.
+        if (Maintenance::blocksPanel($user)) {
+            return $this->refuse($request, new SsoException(
+                'Panel closed for maintenance; only Super Admins may sign in',
+                Maintenance::PANEL_CLOSED_MESSAGE,
+                ['staff_id' => $user->staff_id],
+            ));
         }
 
         // The first Microsoft sign-in links the account to its Entra object
