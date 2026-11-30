@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -157,12 +158,34 @@ class User extends Authenticatable
      */
     public static function bookingTicketRecipientEmails(string $labType): Collection
     {
-        [$valid, $invalid] = static::bookingTicketRecipients($labType)
+        return static::validEmails(static::bookingTicketRecipients($labType), 'booking notification');
+    }
+
+    /**
+     * Who the booking maintenance notice goes to: every active Lab Staff and
+     * Admin account, whatever their lab_types. Super admins are left out on
+     * purpose: only they can switch maintenance mode, so they already know.
+     */
+    public function scopeMaintenanceNoticeRecipients($query)
+    {
+        return $query->where('is_active', true)
+            ->whereHas('role', fn ($r) => $r->whereIn('name', ['lab_staff', 'admin']));
+    }
+
+    public static function maintenanceNoticeEmails(): Collection
+    {
+        return static::validEmails(static::maintenanceNoticeRecipients(), 'maintenance notice');
+    }
+
+    /** The query's email addresses, minus (and logging) any that can't be mailed. */
+    private static function validEmails(Builder $query, string $purpose): Collection
+    {
+        [$valid, $invalid] = $query
             ->pluck('email', 'staff_id')
             ->partition(fn ($email) => filter_var((string) $email, FILTER_VALIDATE_EMAIL) !== false);
 
         foreach ($invalid as $staffId => $email) {
-            Log::warning('Skipped booking notification: staff '.$staffId.' has an invalid email address "'.$email.'".');
+            Log::warning('Skipped '.$purpose.': staff '.$staffId.' has an invalid email address "'.$email.'".');
         }
 
         return $valid->values();

@@ -41,16 +41,11 @@
             transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
         }
         .set-field textarea { min-height: 88px; resize: vertical; line-height: 1.5; }
+        .set-email-fields { margin: 0 0 14px; padding: 16px; border-radius: var(--radius-sm); background: rgba(125,145,148,.08); }
+        .set-email-fields[hidden] { display: none; }
         .set-field input:focus, .set-field textarea:focus { outline: none; border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px rgba(125,145,148,.14); }
 
         .set-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-
-        .set-future-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
-        .set-future-card { padding: 18px; opacity: .6; cursor: not-allowed; user-select: none; }
-        .set-future-card .fc-icon { width: 38px; height: 38px; border-radius: var(--radius-sm); background: rgba(125,145,148,.12); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 12px; }
-        .set-future-card h4 { margin: 0 0 4px; font-size: .92rem; }
-        .set-future-card p { margin: 0; font-size: .8rem; color: var(--muted); line-height: 1.5; }
-        .set-future-card .badge { margin-top: 12px; }
 
         @media (max-width: 640px) {
             .set-toggle-row { flex-direction: column; }
@@ -85,7 +80,7 @@
             <div class="set-toggle-row">
                 <div class="set-toggle-text">
                     <strong>Enable Maintenance Mode</strong>
-                    <span>Turns off new booking submissions for everyone except internal staff (if allowed below).</span>
+                    <span>Closes the booking form to new bookings from the public (students, lecturers, researchers and external applicants). Bookings already made are not affected.</span>
                 </div>
                 <label class="set-switch">
                     <input type="checkbox" name="maintenance_mode" id="maintenance_mode" value="1" {{ $settings['maintenance_mode'] ? 'checked' : '' }}>
@@ -95,12 +90,36 @@
 
             <div class="set-toggle-row">
                 <div class="set-toggle-text">
-                    <strong>Allow Internal Access</strong>
-                    <span>Lab Staff and Super Admins can still log in and create bookings while maintenance is active.</span>
+                    <strong>Close for Lab Staff &amp; Admin</strong>
+                    <span>Lab Staff and Admin are signed out and can't sign in or make bookings. Only Super Admins can use the system. Only applies while Maintenance Mode is on.</span>
                 </div>
                 <label class="set-switch">
-                    <input type="checkbox" name="maintenance_allow_internal" value="1" {{ $settings['maintenance_allow_internal'] ? 'checked' : '' }}>
+                    <input type="checkbox" name="maintenance_close_internal" id="maintenance_close_internal" value="1" {{ $settings['maintenance_close_internal'] ? 'checked' : '' }}>
                     <span class="set-switch-track" aria-hidden="true"></span>
+                </label>
+            </div>
+
+            {{-- A one-off action, not a stored setting: it starts off on every
+                 page load, so an unrelated save later never re-sends it. --}}
+            <div class="set-toggle-row">
+                <div class="set-toggle-text">
+                    <strong>Email Administrators</strong>
+                    <span>When you save, email the subject and message below to every active Lab Staff and Admin account ({{ $noticeRecipientCount }} {{ str('account')->plural($noticeRecipientCount) }}). Super Admins are not emailed.</span>
+                </div>
+                <label class="set-switch">
+                    <input type="checkbox" name="notify_administrators" id="notify_administrators" value="1" {{ old('notify_administrators') ? 'checked' : '' }}>
+                    <span class="set-switch-track" aria-hidden="true"></span>
+                </label>
+            </div>
+
+            <div class="set-fields set-email-fields" id="notifyFields" {{ old('notify_administrators') ? '' : 'hidden' }}>
+                <label class="set-field">
+                    <span class="lbl">Email — Subject</span>
+                    <input type="text" name="maintenance_email_subject" maxlength="150" value="{{ old('maintenance_email_subject', $settings['maintenance_email_subject']) }}">
+                </label>
+                <label class="set-field">
+                    <span class="lbl">Email — Message</span>
+                    <textarea name="maintenance_email_body" maxlength="5000" rows="6">{{ old('maintenance_email_body', $settings['maintenance_email_body']) }}</textarea>
                 </label>
             </div>
 
@@ -123,42 +142,6 @@
             </div>
         </div>
     </form>
-
-    <div class="section-title" style="margin-top:32px;">
-        <h2>More settings, coming soon</h2>
-    </div>
-    <div class="set-future-grid">
-        <div class="card set-future-card" title="Coming soon">
-            <div class="fc-icon">📧</div>
-            <h4>Email Settings</h4>
-            <p>Configure outbound notification emails and templates.</p>
-            <span class="badge">Coming soon</span>
-        </div>
-        <div class="card set-future-card" title="Coming soon">
-            <div class="fc-icon">📅</div>
-            <h4>Outlook Integration</h4>
-            <p>Sync approved bookings to Outlook / Exchange calendars.</p>
-            <span class="badge">Coming soon</span>
-        </div>
-        <div class="card set-future-card" title="Coming soon">
-            <div class="fc-icon">📋</div>
-            <h4>Booking Rules</h4>
-            <p>Fine-tune lead times, durations, and blackout rules per lab type.</p>
-            <span class="badge">Coming soon</span>
-        </div>
-        <div class="card set-future-card" title="Coming soon">
-            <div class="fc-icon">🕐</div>
-            <h4>Operating Hours</h4>
-            <p>Set lab operating hours and holiday closures.</p>
-            <span class="badge">Coming soon</span>
-        </div>
-        <div class="card set-future-card" title="Coming soon">
-            <div class="fc-icon">🔔</div>
-            <h4>Notifications</h4>
-            <p>Manage in-app and email notification preferences.</p>
-            <span class="badge">Coming soon</span>
-        </div>
-    </div>
 
     <script>
         // Additive only: live-preview the status pill as the toggle is
@@ -205,6 +188,49 @@
                 }
                 paint();
             });
+        })();
+
+        // Same pattern for closing the panel to Lab Staff & Admin: it signs
+        // people out mid-task, so turning it on asks first; off never does.
+        (function () {
+            var toggle = document.getElementById('maintenance_close_internal');
+            if (!toggle) return;
+
+            var initiallyOn = toggle.checked;
+
+            toggle.addEventListener('change', function () {
+                if (!toggle.checked || initiallyOn) return;
+
+                toggle.checked = false;
+
+                confirmAction({
+                    title: 'Close the system to Lab Staff & Admin?',
+                    text: 'Once saved, anyone signed in as Lab Staff or Admin is signed out on their next click, and only Super Admins can sign in until you turn this off.',
+                    confirmText: 'Close it',
+                    danger: true,
+                }).then(function (ok) {
+                    if (ok) toggle.checked = true;
+                });
+            });
+        })();
+
+        // Show the email subject/message only while "Email Administrators"
+        // is ticked, and only require them then: a hidden required field
+        // would block the form with an error the admin can't see.
+        (function () {
+            var notify = document.getElementById('notify_administrators');
+            var fields = document.getElementById('notifyFields');
+            if (!notify || !fields) return;
+
+            function sync() {
+                fields.hidden = !notify.checked;
+                fields.querySelectorAll('input, textarea').forEach(function (el) {
+                    el.required = notify.checked;
+                });
+            }
+
+            notify.addEventListener('change', sync);
+            sync();
         })();
     </script>
 @endsection

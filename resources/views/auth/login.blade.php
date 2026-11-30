@@ -102,12 +102,12 @@
             display: block; margin-bottom: 6px;
             font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-mid);
         }
-        .field input {
+        .field input, .field select {
             width: 100%; min-height: 46px; padding: 0 13px;
             border: 1.5px solid var(--border); border-radius: var(--radius-sm);
             font-family: var(--font-sans); font-size: 0.9rem; color: var(--text); background: var(--white);
         }
-        .field input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(125, 145, 148, 0.18); }
+        .field input:focus, .field select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(125, 145, 148, 0.18); }
 
         .remember-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 16px; font-size: 0.82rem; color: var(--text-mid); }
         .remember-row input { width: 16px; height: 16px; accent-color: var(--gold); }
@@ -168,6 +168,9 @@
                 @if (config('sso.enabled'))
                     <h2>Lab Staff Access</h2>
                     <p>Restricted — authorised staff only</p>
+                @elseif ($devAccounts?->isNotEmpty())
+                    <h2>Local Development Login</h2>
+                    <p>This machine only — pick an account, no password</p>
                 @else
                     <h2>Local Administrator Login</h2>
                     <p>Development &amp; maintenance access</p>
@@ -204,6 +207,24 @@
                 </button>
             </form>
             <p class="sso-hint">Use your UniKL staff Microsoft account.</p>
+        @elseif ($devAccounts?->isNotEmpty())
+            {{-- Local development only (AuthController::devLoginEnabled). --}}
+            <form method="POST" action="{{ route('login.dev') }}">
+                @csrf
+                <div class="field">
+                    <label for="staff_id">Sign in as</label>
+                    <select id="staff_id" name="staff_id" required autofocus>
+                        @foreach ($devAccounts as $roleLabel => $accounts)
+                            <optgroup label="{{ $roleLabel }}">
+                                @foreach ($accounts as $account)
+                                    <option value="{{ $account->staff_id }}" @selected(old('staff_id') === $account->staff_id)>{{ $account->displayName() === $account->email ? $account->email : $account->displayName().' — '.$account->email }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Sign In</button>
+            </form>
         @else
             <form method="POST" action="{{ route('login.attempt') }}">
                 @csrf

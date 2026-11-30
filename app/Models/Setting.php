@@ -6,8 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Generic key/value store backing the Super Admin Settings page — new
- * settings (Email, Outlook, Booking Rules, Operating Hours, Notifications,
- * ...) can be added as new keys without another migration.
+ * settings can be added as new keys without another migration.
  */
 class Setting extends Model
 {
@@ -37,6 +36,15 @@ class Setting extends Model
         if (static::$cache !== null) {
             static::$cache[$key] = $value;
         }
+    }
+
+    /**
+     * Forget the request-local cache. The cache is static, so in tests it
+     * would otherwise carry one test's settings into the next.
+     */
+    public static function flushCache(): void
+    {
+        static::$cache = null;
     }
 
     private static function loadCache(): array

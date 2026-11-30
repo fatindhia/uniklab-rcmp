@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureUserIsStaffMember;
 use App\Models\User;
+use App\Support\Maintenance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +18,52 @@ class AuthController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return view('auth.login');
+        $devAccounts = static::devLoginEnabled()
+            ? User::with('role')
+                ->where('is_active', true)
+                ->whereHas('role', fn ($r) => $r->whereIn('name', ['lab_staff', 'admin', 'super_admin']))
+                ->orderBy('full_name')
+                ->get()
+                ->groupBy(fn (User $user) => $user->role->label ?? $user->role->name)
+            : null;
+
+        return view('auth.login', compact('devAccounts'));
+    }
+
+    /**
+     * Password-free sign-in from a list, for local development only. All
+     * three are required, so no single setting can switch it on anywhere
+     * else; see 'dev_login' in config/sso.php for why DEV_LOGIN exists.
+     */
+    public static function devLoginEnabled(): bool
+    {
+        return app()->environment('local')
+            && config('sso.dev_login') === true
+            && ! config('sso.enabled');
+    }
+
+    public function devLogin(Request $request)
+    {
+        abort_unless(static::devLoginEnabled(), 404);
+
+        $data = $request->validate(['staff_id' => ['required', 'string']]);
+        $user = User::find($data['staff_id']);
+
+        // Same doors as the real sign-ins, so testing as someone shows exactly
+        // what they would get, maintenance closures included.
+        if (! $user || ! $user->is_active || ! $user->isStaffMember()) {
+            return back()->withErrors(['email' => EnsureUserIsStaffMember::NOT_AUTHORISED_MESSAGE]);
+        }
+
+        if (Maintenance::blocksPanel($user)) {
+            return back()->withErrors(['email' => Maintenance::PANEL_CLOSED_MESSAGE])->withInput();
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return redirect()->intended(route('admin.dashboard'));
     }
 
     /**
@@ -44,11 +90,19 @@ class AuthController extends Controller
         // The role check only runs once the password has matched, so telling
         // the person why they were turned away gives nothing away.
         $lacksPanelRole = false;
-        $signedIn = Auth::attemptWhen($credentials, function (User $user) use (&$lacksPanelRole) {
+        $closedForMaintenance = false;
+        $signedIn = Auth::attemptWhen($credentials, function (User $user) use (&$lacksPanelRole, &$closedForMaintenance) {
             $lacksPanelRole = ! $user->isStaffMember();
+            $closedForMaintenance = ! $lacksPanelRole && Maintenance::blocksPanel($user);
 
-            return ! $lacksPanelRole;
+            return ! $lacksPanelRole && ! $closedForMaintenance;
         }, $request->boolean('remember'));
+
+        if ($closedForMaintenance) {
+            return back()
+                ->withErrors(['email' => Maintenance::PANEL_CLOSED_MESSAGE])
+                ->onlyInput('email');
+        }
 
         if ($lacksPanelRole) {
             Log::warning('Local sign-in refused: account holds no admin panel role', [
