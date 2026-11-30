@@ -25,6 +25,24 @@ class MaintenanceNotice extends Mailable
     public function build(): self
     {
         return $this->subject($this->emailSubject)
-            ->view('emails.maintenance-notice');
+            ->view('emails.maintenance-notice', ['paragraphs' => $this->bodyParagraphs()]);
+    }
+
+    /**
+     * The message as paragraphs of lines, split where the Super Admin left a
+     * blank line. The template gives every line its own <p>, because Outlook
+     * ignores white-space:pre-line (it ran the whole message into one block)
+     * and, in justified text, stretches a line ending in <br> across the
+     * full width.
+     *
+     * @return list<list<string>>
+     */
+    public function bodyParagraphs(): array
+    {
+        return collect(preg_split('/\R(?:[ \t]*\R)+/u', trim($this->emailBody)))
+            ->map(fn (string $paragraph) => array_map('rtrim', preg_split('/\R/u', $paragraph)))
+            ->filter(fn (array $lines) => trim(implode('', $lines)) !== '')
+            ->values()
+            ->all();
     }
 }

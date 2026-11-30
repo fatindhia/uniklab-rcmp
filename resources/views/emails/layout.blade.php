@@ -28,7 +28,9 @@
     .tag { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; background:rgba(74,95,98,0.12); color:#4a5f62; font-size:0.68rem; font-weight:700; letter-spacing:0.02em; }
     .equip { color:#5c5250; font-size:0.88rem; line-height:1.5; margin-top:4px; }
     .equip--none { color:#9a8f86; font-style:italic; }
-    .note { margin-top:22px; padding:14px 16px; border-left:3px solid #94806f; background:rgba(148,128,111,0.07); border-radius:8px; font-size:0.9rem; line-height:1.55; white-space:pre-line; }
+    .note { margin-top:22px; padding:14px 16px; border-left:3px solid #94806f; background:rgba(148,128,111,0.07); border-radius:8px; font-size:0.9rem; line-height:1.55; }
+    {{-- Multi-line text gets real <br> or <p> tags in each template, never a
+         CSS white-space rule: Outlook ignores that and runs the lines together. --}}
     .btn { display:inline-block; margin-top:26px; padding:12px 22px; background:#4a5f62; color:#ffffff !important; text-decoration:none; border-radius:10px; font-weight:700; font-size:0.9rem; }
     .footer { max-width:600px; margin:22px auto 0; text-align:center; color:#7a6d60; font-size:0.78rem; }
 </style>

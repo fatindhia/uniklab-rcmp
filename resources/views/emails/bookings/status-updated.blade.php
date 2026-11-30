@@ -31,7 +31,8 @@
     @endif
 
     @if ($booking->admin_remark)
-        <div class="note">{{ $booking->admin_remark }}</div>
+        {{-- Escaped first, then real <br>s: Outlook ignores white-space:pre-line. --}}
+        <div class="note">{!! nl2br(e($booking->admin_remark), false) !!}</div>
     @endif
 
     <a class="btn" href="{{ route('bookings.show', $booking) }}">View your ticket</a>
