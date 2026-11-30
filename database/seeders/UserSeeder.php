@@ -5,9 +5,15 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
+    /**
+     * Seeded accounts get random passwords: sign in locally with the account
+     * dropdown (DEV_LOGIN=true), or give one a password with
+     * php artisan staff:set-password <email>.
+     */
     public function run(): void
     {
         User::firstOrCreate(
@@ -21,7 +27,7 @@ class UserSeeder extends Seeder
                 'full_name' => 'System Administrator',
                 'email' => 'fatindhiya07@gmail.com',
                 'phone_number' => '',
-                'password_hash' => Hash::make('Rcmp@1234'),
+                'password_hash' => Hash::make(Str::password(32)),
                 'is_active' => true,
             ]
         );
@@ -36,7 +42,7 @@ class UserSeeder extends Seeder
                 'full_name' => 'Rudhiah',
                 'email' => 'rudhiah@unikl.edu.my',
                 'phone_number' => '',
-                'password_hash' => Hash::make('Rcmp@1234'),
+                'password_hash' => Hash::make(Str::password(32)),
                 'is_active' => true,
             ]
         );

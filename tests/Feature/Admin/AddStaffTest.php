@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\StaffController;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -53,7 +52,6 @@ class AddStaffTest extends TestCase
                 'email' => ' Aisyah@UniKL.edu.my ',
                 'role_id' => $this->roleId('lab_staff'),
                 'lab_types' => ['pharma', 'csl'],
-                'password' => StaffController::DEFAULT_PASSWORD,
             ])
             ->assertSessionHasNoErrors();
 
@@ -63,19 +61,34 @@ class AddStaffTest extends TestCase
         $this->assertSame('aisyah@unikl.edu.my', $user->displayName());
         $this->assertSame(['csl', 'pharma'], $user->lab_types);
         $this->assertNull($user->oid);
-        $this->assertTrue(Hash::check(StaffController::DEFAULT_PASSWORD, $user->password_hash));
+        $this->assertNotEmpty($user->password_hash);
     }
 
-    public function test_a_new_account_signs_in_locally_with_its_email_and_the_default_password(): void
+    /** The old fixed default was public in this repository; nothing may fall back to it. */
+    public function test_without_a_chosen_password_the_account_gets_one_nobody_knows(): void
     {
+        config(['sso.enabled' => false]);
+
         $this->actingAs($this->admin)
-            ->post(route('admin.staff.store'), ['email' => 'aisyah@unikl.edu.my', 'role_id' => $this->roleId('lab_staff')]);
+            ->post(route('admin.staff.store'), ['email' => 'aisyah@unikl.edu.my', 'role_id' => $this->roleId('lab_staff')])
+            ->assertSessionHasNoErrors();
         auth()->logout();
 
-        $this->post(route('login.attempt'), ['email' => 'aisyah@unikl.edu.my', 'password' => StaffController::DEFAULT_PASSWORD])
-            ->assertRedirect(route('admin.dashboard'));
+        $hash = User::where('email', 'aisyah@unikl.edu.my')->value('password_hash');
+        $this->assertFalse(Hash::check('Rcmp@1234', $hash));
 
-        $this->assertAuthenticatedAs(User::where('email', 'aisyah@unikl.edu.my')->sole());
+        $this->post(route('login.attempt'), ['email' => 'aisyah@unikl.edu.my', 'password' => 'Rcmp@1234'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_the_add_staff_form_no_longer_suggests_a_password(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.staff.index'))
+            ->assertOk()
+            ->assertDontSee('Rcmp@1234')
+            ->assertSee('Password (optional)')
+            ->assertDontSee('name="password" id="staff-password" required', false);
     }
 
     public function test_the_admin_can_choose_another_password(): void

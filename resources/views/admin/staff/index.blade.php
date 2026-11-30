@@ -254,9 +254,9 @@
                         <input type="text" name="full_name" id="staff-name" placeholder="Filled in from Microsoft at first sign-in">
                     </label>
                     <label class="af-field" style="grid-column:1/-1;" data-add-only>
-                        <span class="lbl">Password *</span>
-                        <input type="text" name="password" id="staff-password" required minlength="8" autocomplete="new-password" value="{{ $defaultPassword }}">
-                        <span class="stf-id">Default is {{ $defaultPassword }}. Used for the email + password login.</span>
+                        <span class="lbl">Password (optional)</span>
+                        <input type="text" name="password" id="staff-password" minlength="8" autocomplete="new-password" placeholder="Leave blank">
+                        <span class="stf-id">Staff sign in with Microsoft, so this is usually left blank. Only needed for the email + password login.</span>
                     </label>
                     <label id="staff-active-field" class="stf-switch" style="display:none;">
                         <input type="checkbox" name="is_active" id="staff-active" value="1">
@@ -291,7 +291,6 @@
     <script>
         const STAFF_STORE_URL = @json(route('admin.staff.store'));
         const STAFF_UPDATE_URL = @json(route('admin.staff.update', ['user' => '__ID__']));
-        const STAFF_DEFAULT_PASSWORD = @json($defaultPassword);
 
         function openStaffModal(staff) {
             const isEdit = !!staff;
@@ -309,7 +308,7 @@
             });
 
             document.getElementById('staff-email').value = '';
-            document.getElementById('staff-password').value = STAFF_DEFAULT_PASSWORD;
+            document.getElementById('staff-password').value = '';
             document.getElementById('staff-id').value = staff?.staff_id?.startsWith(@json(\App\Models\User::PENDING_STAFF_ID_PREFIX)) ? 'Awaiting first Microsoft sign-in' : (staff?.staff_id || '');
             document.getElementById('staff-name').value = staff?.full_name || '';
             document.getElementById('staff-role').value = staff?.role_id || '';
