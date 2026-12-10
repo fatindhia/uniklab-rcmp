@@ -102,4 +102,21 @@ return [
     // discipline reserves every one of its rooms. Every other discipline lets
     // the applicant pick any subset of its rooms.
     'csl_package_disciplines' => ['Surgical', 'BCC Surgery', 'BCC Medicine', 'IPE'],
+
+    // Anti-abuse limits on the public pages, which need no sign-in. A pending
+    // booking already holds its room, and every booking emails the applicant
+    // and the lab's staff, so an unlimited form would let a script reserve
+    // every room or flood inboxes. Only successful bookings count, so an
+    // applicant fixing validation errors is never held back. The IP limit is
+    // shared by everyone behind the same campus network address, hence the
+    // generous number; raise it in .env if a busy morning ever hits it.
+    'submit_limit_per_ip' => (int) env('BOOKING_SUBMIT_LIMIT_PER_IP', 20),
+    'submit_limit_per_ip_minutes' => 10,
+    'submit_limit_per_email' => (int) env('BOOKING_SUBMIT_LIMIT_PER_EMAIL', 10),
+    'submit_limit_per_email_minutes' => 60,
+
+    // Check Booking: wrong reference + email pairs allowed per IP before
+    // searching pauses. Successful lookups are never counted.
+    'lookup_failure_limit' => (int) env('BOOKING_LOOKUP_FAILURE_LIMIT', 10),
+    'lookup_failure_minutes' => 10,
 ];

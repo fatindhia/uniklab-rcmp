@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\BookingSpan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Booking extends Model
 {
@@ -50,6 +51,26 @@ class Booking extends Model
         'submitted_at',
         'reminder_sent_at',
     ];
+
+    /**
+     * The secret in the public ticket URL. Kept out of toArray()/toJson() so
+     * it can only reach the applicant through their own emails or a ref +
+     * email lookup, never through a payload built from the whole model.
+     */
+    protected $hidden = [
+        'access_token',
+    ];
+
+    /**
+     * Every booking gets its ticket token the moment it's created; it's never
+     * fillable, so a request can't choose its own.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking) {
+            $booking->access_token ??= Str::random(40);
+        });
+    }
 
     protected function casts(): array
     {

@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
@@ -93,6 +94,8 @@ class BookingController extends Controller
                 'maintenance' => Maintenance::message(),
             ]);
         }
+
+        $this->ensureSubmitLimitNotReached($request);
 
         $type = in_array($request->input('type'), ['equipment', 'csl', 'pharma'], true)
             ? $request->input('type')
@@ -518,6 +521,10 @@ class BookingController extends Controller
 
         BookingCalendar::flush();
 
+        foreach ($this->submitLimits($request) as [$key, , $minutes]) {
+            RateLimiter::hit($key, $minutes * 60);
+        }
+
         $this->sendBookingSubmittedEmails($booking);
 
         return redirect()->route('bookings.show', $booking)
@@ -759,22 +766,93 @@ class BookingController extends Controller
         return view('bookings.show', compact('booking'));
     }
 
+    /**
+     * Finds one booking by its reference *and* the email it was made with —
+     * the pair is what proves it's yours, the way a flight is found by
+     * booking code + surname. Either half alone used to be enough, which let
+     * anyone list every booking of a given email or student ID. A wrong pair
+     * gets the same answer whether or not the reference exists, and repeated
+     * wrong pairs from one address pause the search for a while.
+     */
     public function lookup(Request $request)
     {
-        $query = trim((string) $request->query('q', ''));
-        $bookings = collect();
+        $ref = strtoupper(trim((string) $request->query('ref', '')));
+        $email = strtolower(trim((string) $request->query('email', '')));
+        // Arrived from an old /bookings/BK-... link (see routes/web.php).
+        $moved = $request->boolean('moved') && $ref !== '' && $email === '';
 
-        if ($query !== '') {
-            $bookings = Booking::query()
-                ->with(['rooms.lab', 'equipment'])
-                ->where('ref', $query)
-                ->orWhere('applicant_email', $query)
-                ->orWhere('applicant_id', $query)
-                ->orderByDesc('id')
-                ->get();
+        $booking = null;
+        $error = null;
+        $searched = ! $moved && ($ref !== '' || $email !== '');
+
+        if ($searched) {
+            $throttleKey = 'booking-lookup:'.$request->ip();
+            $maxFailures = (int) config('booking.lookup_failure_limit');
+
+            if ($ref === '' || $email === '') {
+                $error = 'Enter both your booking reference and the email you booked with.';
+            } elseif (RateLimiter::tooManyAttempts($throttleKey, $maxFailures)) {
+                $error = 'Too many unsuccessful searches. Please try again in '
+                    .$this->minutesLabel(RateLimiter::availableIn($throttleKey)).'.';
+            } else {
+                $booking = Booking::query()->with(['rooms.lab', 'equipment'])->where('ref', $ref)->first();
+
+                if (! $booking || strtolower(trim((string) $booking->applicant_email)) !== $email) {
+                    $booking = null;
+                    $error = 'No booking matches that reference and email. Check both and try again.';
+                    RateLimiter::hit($throttleKey, (int) config('booking.lookup_failure_minutes') * 60);
+                }
+            }
         }
 
-        return view('bookings.lookup', compact('query', 'bookings'));
+        return view('bookings.lookup', compact('ref', 'email', 'moved', 'booking', 'error'));
+    }
+
+    /**
+     * Refuses a new booking once this network address or this applicant email
+     * has made too many in a short time. Checked before anything else, but
+     * only successful bookings are counted (see store()).
+     */
+    private function ensureSubmitLimitNotReached(Request $request): void
+    {
+        foreach ($this->submitLimits($request) as [$key, $max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Too many bookings have been submitted in a short time. Please try again in '
+                        .$this->minutesLabel(RateLimiter::availableIn($key)).'.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: int, 2: int}> [cache key, max bookings, window in minutes]
+     */
+    private function submitLimits(Request $request): array
+    {
+        $limits = [[
+            'booking-submit:ip:'.$request->ip(),
+            (int) config('booking.submit_limit_per_ip'),
+            (int) config('booking.submit_limit_per_ip_minutes'),
+        ]];
+
+        $email = strtolower(trim((string) $request->input('applicant_email')));
+        if ($email !== '') {
+            $limits[] = [
+                'booking-submit:email:'.$email,
+                (int) config('booking.submit_limit_per_email'),
+                (int) config('booking.submit_limit_per_email_minutes'),
+            ];
+        }
+
+        return $limits;
+    }
+
+    private function minutesLabel(int $seconds): string
+    {
+        $minutes = max(1, (int) ceil($seconds / 60));
+
+        return $minutes.' '.($minutes === 1 ? 'minute' : 'minutes');
     }
 
     /**

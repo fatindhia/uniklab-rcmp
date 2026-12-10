@@ -3,8 +3,11 @@
 @section('content')
     <style>
         .lookup-hero { padding: 60px 0 44px; }
-        .lookup-search { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; max-width: 640px; }
-        .lookup-search .input-shell { flex: 1 1 300px; position: relative; display: flex; align-items: center; }
+        .lookup-search { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; max-width: 760px; }
+        .lookup-search .input-shell { flex: 1 1 220px; position: relative; display: flex; align-items: center; }
+        .lookup-search .input-shell--email { flex-basis: 300px; }
+        .lookup-notice { margin-top: 18px; max-width: 760px; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 0.9rem; border: 1px solid var(--line); background: var(--panel-strong); }
+        .lookup-notice--error { border-color: rgba(192, 57, 43, 0.35); background: rgba(192, 57, 43, 0.06); color: #a03027; }
         .lookup-search .input-shell svg { position: absolute; left: 18px; color: var(--muted); pointer-events: none; }
         .lookup-search input {
             width: 100%; min-height: 56px; padding: 0 18px 0 48px; border-radius: 999px; border: 1.5px solid var(--line);
@@ -12,8 +15,6 @@
             box-shadow: var(--shadow-sm); transition: border-color .15s ease, box-shadow .15s ease;
         }
         .lookup-search input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(125, 145, 148,.14); }
-        .lookup-hints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-        .lookup-hint { font-size: 0.78rem; color: var(--muted); font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--panel-strong); border: 1px solid var(--line); }
 
         .results-band { padding: 0 0 64px; }
 
@@ -57,54 +58,52 @@
             .results-cards { display: grid; }
         }
 
-        .empty-state { text-align: center; padding: 48px 24px; background: var(--panel-strong); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
-        .empty-state .icon { width: 54px; height: 54px; border-radius: var(--radius-sm); display: grid; place-items: center; margin: 0 auto 16px; background: rgba(125, 145, 148,.1); color: var(--brand); }
-        .empty-state h3 { margin: 0 0 6px; font-size: 1.1rem; }
-        .empty-state p { margin: 0 auto; max-width: 42ch; color: var(--muted); }
-
         @media (max-width: 640px) { .lookup-hero { padding: 40px 0 32px; } }
     </style>
 
     <section class="band band--cream lookup-hero">
         <div class="band-inner">
             <div class="eyebrow">Check a booking</div>
-            <h1 class="title" style="font-size:clamp(1.9rem,4vw,3rem);">Find your booking in one search</h1>
+            <h1 class="title" style="font-size:clamp(1.9rem,4vw,3rem);">Find your booking</h1>
             <p class="lede" style="margin-top:16px; max-width: 62ch;">
-                Enter your booking reference, email, or Staff / Student ID to see its current status.
+                Enter your booking reference together with the email you booked with to see its current status.
+                Your reference is in the confirmation email we sent you.
             </p>
 
             <form method="get" action="{{ route('bookings.lookup') }}" class="lookup-search">
                 <div class="input-shell">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-                    <input type="text" name="q" value="{{ $query }}" placeholder="e.g. BK-001, name@rcmp.edu.my, or Staff ID" autofocus>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                    <input type="text" name="ref" value="{{ $ref }}" placeholder="Booking reference, e.g. BK-012" aria-label="Booking reference" required autocomplete="off" @if ($ref === '') autofocus @endif>
+                </div>
+                <div class="input-shell input-shell--email">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                    <input type="email" name="email" value="{{ $email }}" placeholder="Email you booked with" aria-label="Email you booked with" required autocomplete="email" @if ($ref !== '') autofocus @endif>
                 </div>
                 <button class="button button-primary" type="submit" style="padding:0 28px; min-height:56px;">Search</button>
             </form>
-            <div class="lookup-hints">
-                <span class="lookup-hint">🔖 Booking reference</span>
-                <span class="lookup-hint">✉️ Applicant email</span>
-                <span class="lookup-hint">🪪 Staff / Student ID</span>
-            </div>
+
+            @if ($moved)
+                <div class="lookup-notice fade-in">
+                    To keep applicants' details private, booking links now open with your email as well.
+                    Enter the email you booked with to open booking <strong>{{ $ref }}</strong>.
+                </div>
+            @elseif ($error)
+                <div class="lookup-notice lookup-notice--error fade-in" role="alert">
+                    {{ $error }}
+                    Don't have your reference? <a href="{{ route('booking.create') }}" style="color:inherit; font-weight:700;">Start a new booking</a> or contact the lab.
+                </div>
+            @endif
         </div>
     </section>
 
     <section class="band band--cream results-band">
         <div class="band-inner">
-            @if ($query !== '' && $bookings->isEmpty())
-                <div class="empty-state fade-in">
-                    <div class="icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg>
-                    </div>
-                    <h3>No booking found</h3>
-                    <p>Nothing matched “{{ $query }}”. Double-check the reference or email, or <a href="{{ route('booking.create') }}" style="color:var(--brand); font-weight:700;">start a new booking</a>.</p>
-                </div>
-            @endif
+            @php $bookings = collect([$booking])->filter(); @endphp
 
             @if ($bookings->isNotEmpty())
                 <div class="section-title fade-in">
                     <div>
-                        <h2>{{ $bookings->count() === 1 ? "Here's your booking" : 'Here are your bookings' }}</h2>
-                        <p>{{ $bookings->count() }} booking{{ $bookings->count() === 1 ? '' : 's' }} matched your search, newest first.</p>
+                        <h2>Here's your booking</h2>
                     </div>
                 </div>
 

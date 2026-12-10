@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -22,7 +23,19 @@ Route::post('/booking', [BookingController::class, 'store'])->name('booking.stor
 Route::post('/booking/availability', [BookingController::class, 'checkAvailability'])->name('booking.availability');
 Route::post('/booking/pharma-labs', [BookingController::class, 'pharmaEligibleLabs'])->name('booking.pharma-labs');
 Route::post('/booking/equipment-availability', [BookingController::class, 'equipmentAvailability'])->name('booking.equipment-availability');
-Route::get('/bookings/{booking:ref}', [BookingController::class, 'show'])->name('bookings.show');
+// The ticket answers to its random access_token, not the sequential ref, so
+// tickets can't be read by counting BK-001, BK-002, ... Links in emails sent
+// before the switch still carry the ref: those land on Check Booking with the
+// ref filled in, and the applicant adds their email to get back in.
+Route::get('/bookings/{booking:access_token}', [BookingController::class, 'show'])
+    ->name('bookings.show')
+    ->missing(function (Request $request) {
+        $value = (string) $request->route('booking');
+
+        abort_unless(preg_match('/^BK-\d+$/i', $value) === 1, 404);
+
+        return redirect()->route('bookings.lookup', ['ref' => strtoupper($value), 'moved' => 1]);
+    });
 Route::get('/check-booking', [BookingController::class, 'lookup'])->name('bookings.lookup');
 
 Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('login');
