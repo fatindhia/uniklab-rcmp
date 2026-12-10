@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Booking;
 use App\Models\TimeBlock;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -34,6 +35,32 @@ class BookingCalendar
     public static function events(?string $labType = null): array
     {
         return Cache::remember(static::cacheKey($labType), self::CACHE_TTL_SECONDS, fn () => static::computeEvents($labType));
+    }
+
+    /** What the public home page calendar may show of a booking and of a block. */
+    private const PUBLIC_BOOKING_FIELDS = ['subject', 'type', 'status', 'continuous', 'rooms', 'start', 'end'];
+
+    private const PUBLIC_BLOCK_FIELDS = ['title', 'type', 'rooms', 'start', 'end'];
+
+    /**
+     * events() trimmed for the public home page, which anyone can open
+     * without signing in: when and where a room is taken, never by whom.
+     * The full payload put every booking's ref and applicant name in the page
+     * source, and the ref was all it took to open that applicant's ticket.
+     * An allowlist, so a field added to events() later stays admin-only
+     * unless it's added here on purpose.
+     */
+    public static function publicEvents(): array
+    {
+        return array_map(function (array $day) {
+            foreach (['bookings' => self::PUBLIC_BOOKING_FIELDS, 'blocks' => self::PUBLIC_BLOCK_FIELDS] as $kind => $fields) {
+                if (isset($day[$kind])) {
+                    $day[$kind] = array_map(fn (array $item) => Arr::only($item, $fields), $day[$kind]);
+                }
+            }
+
+            return $day;
+        }, static::events());
     }
 
     /**

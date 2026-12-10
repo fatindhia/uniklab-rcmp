@@ -211,7 +211,7 @@
 
         if (data.status === 'pending') {
             admin += `<label class="bm-block-label" for="bmRemark">Decision remark (required)</label>
-                <textarea id="bmRemark" rows="3" style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line); font-family:inherit;" placeholder="Reason / notes shown to the applicant…"></textarea>
+                <textarea id="bmRemark" rows="3" maxlength="2000" style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line); font-family:inherit;" placeholder="Reason / notes shown to the applicant…"></textarea>
                 <div class="muted" style="font-size:.76rem; margin-top:6px;">Write a remark of at least ${BM_MIN_CHARS} characters, then use Approve / Reject below.</div>
                 <div id="bmRemarkMsg" style="display:none; margin-top:6px; font-size:.78rem; color:#c0392b;"></div>`;
         } else {
@@ -226,7 +226,7 @@
         if (data.status !== 'cancelled') {
             admin += `<div id="bmCancelSection" style="display:none; margin-top:18px; padding-top:16px; border-top:1px solid var(--line);">
                 <div class="bm-subcard-title" style="color:#c0392b;">Cancel Booking — Reason (required, min ${BM_MIN_CHARS} characters)</div>
-                <textarea id="bmCancelReason" rows="2" style="width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--line); font-family:inherit;" placeholder="Why is this booking being cancelled?"></textarea>
+                <textarea id="bmCancelReason" rows="2" maxlength="2000" style="width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--line); font-family:inherit;" placeholder="Why is this booking being cancelled?"></textarea>
                 <div id="bmCancelMsg" style="display:none; margin-top:6px; font-size:.78rem; color:#c0392b;"></div>
                 <div style="margin-top:8px; display:flex; justify-content:flex-end;">
                     <button type="button" class="button button-danger" onclick="submitCancel('${ref}')">Confirm Cancel</button>

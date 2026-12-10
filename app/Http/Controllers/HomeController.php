@@ -15,7 +15,7 @@ class HomeController extends Controller
             ->groupBy('lab_type')
             ->pluck('total', 'lab_type');
 
-        $calendarEvents = BookingCalendar::events();
+        $calendarEvents = BookingCalendar::publicEvents();
 
         return view('home', compact(
             'labCounts',

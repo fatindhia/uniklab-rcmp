@@ -961,7 +961,7 @@
                         </label>
                         <label style="grid-column:1/-1; display:grid; gap:5px;">
                             <span class="muted" style="font-size:.72rem; text-transform:uppercase; font-weight:700;">Notes / Remarks</span>
-                            <textarea name="blocks[${i}][notes]" data-detail="notes" class="tb-field" rows="2" placeholder="Setup requirements, equipment, class codes…" style="padding:10px 12px; font-family:inherit;"></textarea>
+                            <textarea name="blocks[${i}][notes]" data-detail="notes" class="tb-field" rows="2" maxlength="2000" placeholder="Setup requirements, equipment, class codes…" style="padding:10px 12px; font-family:inherit;"></textarea>
                         </label>
                     </div>
                 </div>`;

@@ -32,6 +32,9 @@ class BookingEmailLineBreaksTest extends TestCase
     {
         return (new Booking)->forceFill($attributes + [
             'ref' => 'BK-900',
+            // Never saved, so the creating hook doesn't run; the "View your
+            // ticket" link needs one.
+            'access_token' => 'test-ticket-token',
             'lab_type' => 'csl',
             'booking_date_from' => '2026-12-14',
             'booking_date_to' => '2026-12-14',
