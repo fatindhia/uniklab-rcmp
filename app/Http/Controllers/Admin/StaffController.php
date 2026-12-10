@@ -76,6 +76,12 @@ class StaffController extends Controller
 
     public function update(Request $request, User $user)
     {
+        // Only a super admin may edit a super admin. index() already hides
+        // them from everyone else, so answer as if the account didn't exist:
+        // a plain Admin could otherwise demote or deactivate one by posting
+        // its staff ID here directly.
+        abort_if($user->isSuperAdmin() && ! $request->user()->isSuperAdmin(), 404);
+
         $data = $request->validate([
             // Blank is allowed: a new account's name arrives with its first
             // Microsoft sign-in.
