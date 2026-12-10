@@ -169,11 +169,7 @@ return [
     |
     */
 
-    // Follows APP_URL unless SESSION_SECURE_COOKIE says otherwise: production
-    // runs on https://, so its session cookie is HTTPS-only without anyone
-    // having to remember a second setting, while the local http:// site still
-    // works.
-    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL'), 'https://')),
+    'secure' => env('SESSION_SECURE_COOKIE'),
 
     /*
     |--------------------------------------------------------------------------
