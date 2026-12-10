@@ -699,7 +699,7 @@
 
                         <div class="field" style="margin-bottom:14px;">
                             <span class="muted">Subject / Purpose<span class="req">*</span></span>
-                            <textarea name="purpose" rows="3" required>{{ old('purpose') }}</textarea>
+                            <textarea name="purpose" rows="3" maxlength="2000" required>{{ old('purpose') }}</textarea>
                         </div>
 
                         <div class="grid-3" style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;">
@@ -774,7 +774,7 @@
 
                         <div class="field" style="margin-top:14px;">
                             <span class="muted">Remark (optional)</span>
-                            <textarea name="applicant_remark" rows="2">{{ old('applicant_remark') }}</textarea>
+                            <textarea name="applicant_remark" rows="2" maxlength="1000">{{ old('applicant_remark') }}</textarea>
                         </div>
                     </section>
 

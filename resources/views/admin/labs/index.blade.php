@@ -273,7 +273,7 @@
 
                     <label class="af-field" style="grid-column:1/-1;">
                         <span class="lbl">Notes</span>
-                        <textarea name="notes" id="lab-notes" rows="3"></textarea>
+                        <textarea name="notes" id="lab-notes" rows="3" maxlength="2000"></textarea>
                     </label>
                 </div>
                 <div class="af-modal-foot">

@@ -129,7 +129,7 @@ class BookingController extends Controller
             // kind of booking this is.
             'end_time' => ['required', 'date_format:H:i'],
             'is_continuous' => ['nullable', 'boolean'],
-            'purpose' => ['required', 'string'],
+            'purpose' => ['required', 'string', 'max:2000'],
             // CSL rooms come from the discipline mapping below (a package
             // discipline supplies them itself), so they're only required
             // once that mapping has been applied.

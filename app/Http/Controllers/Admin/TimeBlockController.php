@@ -85,14 +85,14 @@ class TimeBlockController extends Controller
             'blocks.*.start_time' => ['required', 'date_format:H:i', 'after_or_equal:08:00'],
             'blocks.*.end_time' => ['required', 'date_format:H:i', 'before_or_equal:17:00'],
             'blocks.*.equipment' => ['nullable', 'array'],
-            'blocks.*.equipment.*' => ['string'],
+            'blocks.*.equipment.*' => ['string', 'max:300'],
             // Details are per room too — each block carries its own purpose,
             // title, PIC, recurrence and notes.
             'blocks.*.purpose' => ['required', 'in:class,practical,maintenance,reserved,exam,event'],
             'blocks.*.title' => ['required', 'string', 'max:200'],
             'blocks.*.pic' => ['nullable', 'string', 'max:150'],
             'blocks.*.recurring' => ['required', 'in:none,weekly,biweekly'],
-            'blocks.*.notes' => ['nullable', 'string'],
+            'blocks.*.notes' => ['nullable', 'string', 'max:2000'],
         ], [
             'blocks.*.block_date.after_or_equal' => 'The block date cannot be in the past.',
             'blocks.*.start_time.after_or_equal' => 'Blocks can only start from 08:00.',

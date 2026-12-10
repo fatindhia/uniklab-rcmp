@@ -277,6 +277,7 @@ class BookingController extends Controller
             'required',
             'string',
             'min:'.self::MIN_EXPLANATION_CHARS,
+            'max:2000',
         ];
     }
 
